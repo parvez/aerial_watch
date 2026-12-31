@@ -32,6 +32,7 @@ MAX_TRAIL = 240
 DAY = 86400
 PLANE_MAX_AGE = 30 * DAY
 ROUTE_MAX_AGE = 7 * DAY
+AIRLINE_MAX_AGE = 90 * DAY
 # For planes and flights the service doesn't know.
 UNKNOWN_MAX_AGE = DAY
 # How many of each are kept. The ones not used for longest go first.

@@ -82,7 +82,12 @@ class PlaneCount(PlanesSensor):
                 [stop["code"] or stop["city"] for stop in leg] if leg else (None, None)
             )
             listed.append(
-                {key: plane[key] for key in LISTED} | {"from": start, "to": end}
+                {key: plane[key] for key in LISTED}
+                | {
+                    "operator": self.coordinator.operator(plane),
+                    "from": start,
+                    "to": end,
+                }
             )
         return {"aircraft": listed}
 
