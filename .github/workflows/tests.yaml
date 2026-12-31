@@ -1,0 +1,61 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: No AI planning files
+        # Superpowers working files (plans, specs, notes) stay out of the repo.
+        run: |
+          if git ls-files -- .superpowers docs/superpowers | grep -q .; then
+            echo "::error::Remove .superpowers/ and docs/superpowers/ from the repo; keep them local."
+            git ls-files -- .superpowers docs/superpowers
+            exit 1
+          fi
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install ruff
+        # Pinned so a new ruff release can't fail the checks without a change here.
+        run: pip install ruff==0.17.6
+      - name: Lint
+        run: |
+          ruff check custom_components tests
+          ruff format --check custom_components tests
+
+  tests:
+    name: tests (Home Assistant ${{ matrix.homeassistant }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - homeassistant: "2026.10"
+            python: "3.14"
+            requirements: requirements_test.txt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: ${{ matrix.requirements }}
+      - name: Install dependencies
+        run: pip install -r "$REQUIREMENTS"
+        env:
+          REQUIREMENTS: ${{ matrix.requirements }}
+      - name: Test
+        run: pytest

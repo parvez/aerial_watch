@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Aerial Watch",
+        "description": "Shows live aircraft around your home. There's nothing to fill in. Your home location is rounded to about 1 km before it's sent to adsb.fi or adsb.lol."
+      }
+    }
+  },
+  "entity": {
+    "number": {
+      "radius": {
+        "name": "Radius"
+      }
+    },
+    "sensor": {
+      "in_range": {
+        "name": "Aircraft in range",
+        "unit_of_measurement": "aircraft"
+      },
+      "closest": {
+        "name": "Closest aircraft"
+      }
+    },
+    "select": {
+      "background": {
+        "name": "Update when closed",
+        "state": {
+          "off": "Off",
+          "1_min": "Every minute",
+          "5_min": "Every 5 minutes",
+          "15_min": "Every 15 minutes",
+          "30_min": "Every 30 minutes"
+        }
+      }
+    }
+  }
+}

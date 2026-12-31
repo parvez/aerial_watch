@@ -1,0 +1,22 @@
+{
+  "entity": {
+    "number": {
+      "radius": {
+        "default": "mdi:map-marker-radius"
+      }
+    },
+    "sensor": {
+      "in_range": {
+        "default": "mdi:airplane"
+      },
+      "closest": {
+        "default": "mdi:airplane-search"
+      }
+    },
+    "select": {
+      "background": {
+        "default": "mdi:timer-sync-outline"
+      }
+    }
+  }
+}
