@@ -45,6 +45,15 @@ The radius, the tracked aircraft and **Update when closed** are shared by everyo
 | Aircraft in range | How many are in the air inside the circle |
 | Closest aircraft | The closest one, with its type, height, speed and distance |
 
+The **Aircraft in range** sensor also has a list of the closest 20 in its `aircraft` attribute, closest first. For example, the closest flight and where it's going:
+
+```jinja
+{% set list = state_attr('sensor.aerial_watch_aircraft_in_range', 'aircraft') or [] %}
+{% if list %}{{ list[0].name }} to {{ list[0].to or 'somewhere' }}, {{ list[0].distance }} miles away{% endif %}
+```
+
+Each one has `name`, `registration`, `kind`, `type`, `type_code`, `from`, `to`, `height` (feet), `climb` (feet a minute), `speed` (mph), `distance` (miles), `tracked` and `emergency`. A value that isn't known is `null` or empty.
+
 With **Update when closed** set to **Off**, nothing is asked while no card is open. The two sensors are then unavailable, tracked aircraft get no trail, and automations can't react to aircraft. A browser tab in the background counts as closed.
 
 ## What's saved, and for how long

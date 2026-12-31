@@ -294,6 +294,7 @@ class PlanesCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             "flight": flight,
             "registration": registration,
             "type": _text(raw.get("desc")) or _text(raw.get("t")),
+            "type_code": _text(raw.get("t")),
             "owner": _text(raw.get("ownOp")),
             "kind": KINDS.get(_text(raw.get("category")), "plane"),
             "military": isinstance(flags, int) and bool(flags & 1),
@@ -310,12 +311,17 @@ class PlanesCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         }
 
     @callback
+    def route(self, plane: dict[str, Any]) -> list[dict[str, Any]] | None:
+        """The leg a plane is flying, when it's known."""
+        stops = self.library.route(plane["flight"])
+        return stops and pick_leg(stops, plane["lat"], plane["lon"], plane["track"])
+
+    @callback
     def snapshot(self) -> dict[str, Any]:
         """Everything a card shows."""
         planes = []
         for plane in self.data or []:
-            stops = self.library.route(plane["flight"])
-            leg = stops and pick_leg(stops, plane["lat"], plane["lon"], plane["track"])
+            leg = self.route(plane)
             planes.append(
                 {
                     **plane,

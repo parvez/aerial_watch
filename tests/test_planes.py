@@ -190,6 +190,22 @@ async def test_details_are_asked_once(hass: HomeAssistant, sky, entry) -> None:
     assert len(sky.asked(AIRCRAFT)) == 1
 
 
+async def test_list_for_automations(hass: HomeAssistant, sky, entry) -> None:
+    """The sensor lists what's in the circle, closest first."""
+    sky.planes(
+        plane("aaaaa2", 37.9, -122.0, flight="UAL123", t="B738"),
+        plane("aaaaa1", 37.8, -122.42, flight="N628TS", squawk="7700"),
+        plane("aaaaa3", 38.9, -122.42),
+    )
+    sky.answer(ROUTES, json=ROUTE)
+    await set_up(hass, entry)
+    first, second = hass.states.get(COUNT).attributes["aircraft"]
+    assert (first["name"], first["from"], first["to"]) == ("N628TS", None, None)
+    assert first["emergency"] == "Emergency"
+    assert (second["name"], second["from"], second["to"]) == ("UAL123", "SFO", "DEN")
+    assert second["type_code"] == "B738"
+
+
 async def test_saved_answers_get_old(
     hass: HomeAssistant, sky, entry, freezer: Any
 ) -> None:
