@@ -492,6 +492,7 @@ class AerialWatchCard extends HTMLElement {
     const fact = (label, value) => { if (value) facts.append(el("dt", "", label), el("dd", "", value)); };
     if (plane) {
       fact("Type", plane.type || known?.type);
+      fact("Airline", plane.airline);
       fact("Owner", known?.owner || plane.owner);
       fact("Registration", plane.registration || known?.registration);
       fact("Height", height(plane));
@@ -547,7 +548,7 @@ class AerialWatchCard extends HTMLElement {
       el("span", "",
         plane.tracked ? el("span", "star", "★ ") : null, el("b", "", plane.name),
         plane.emergency ? el("b", "alarm", ` ${plane.emergency}`) : null, " ", el("span", "", route(plane)),
-        el("br"), el("small", "", plane.type || "Type not known")),
+        el("br"), el("small", "", [plane.operator, plane.type].filter(Boolean).join(" · ") || "Type not known")),
       el("span", "far", miles(plane.distance), el("br"), el("small", "", height(plane)))));
     const gone = lost.map((plane) => button(
       `row${plane.hex === this._selected ? " selected" : ""}`, plane.hex, () => this._select(plane.hex),

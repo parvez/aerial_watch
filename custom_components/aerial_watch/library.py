@@ -15,6 +15,7 @@ from homeassistant.helpers.storage import Store
 
 from .api import ADSBDB, ROUTES, FeedError, async_get_json
 from .const import (
+    AIRLINE_MAX_AGE,
     DOMAIN,
     MAX_SAVED,
     PLANE_MAX_AGE,
@@ -38,7 +39,11 @@ class Library:
         self._session = async_get_clientsession(hass)
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.library")
         # Each one: {"d": the answer, "t": when it was asked}. In order of use.
-        self._saved: dict[str, dict[str, Any]] = {"planes": {}, "routes": {}}
+        self._saved: dict[str, dict[str, Any]] = {
+            "planes": {},
+            "routes": {},
+            "airlines": {},
+        }
         self._asking: dict[tuple[str, str], asyncio.Future[Known]] = {}
         self._failed: dict[tuple[str, str], float] = {}
         self._few = asyncio.Semaphore(3)
@@ -62,6 +67,27 @@ class Library:
         """The saved route of a flight, without asking."""
         entry = self._saved["routes"].get(flight)
         return entry["d"] if entry else None
+
+    @callback
+    def airline(self, flight: str) -> str:
+        """The saved name of a flight's airline, without asking."""
+        entry = self._saved["airlines"].get(flight[:3])
+        if not entry or not entry["d"] or not AIRLINE_FLIGHT.match(flight):
+            return ""
+        return entry["d"]["name"]
+
+    @callback
+    def owner(self, code: str) -> str:
+        """The saved owner of a plane, without asking."""
+        entry = self._saved["planes"].get(code)
+        return entry["d"]["owner"] if entry and entry["d"] else ""
+
+    async def async_airline(self, flight: str) -> None:
+        """Get to know the airline of a flight: SWA3205 is Southwest Airlines."""
+        if AIRLINE_FLIGHT.match(flight):
+            await self._async_know(
+                "airlines", flight[:3], AIRLINE_MAX_AGE, self._async_ask_airline
+            )
 
     async def async_plane(self, code: str) -> dict[str, Any] | None:
         """Details of a plane."""
@@ -138,6 +164,15 @@ class Library:
             "photo": _link(plane.get("url_photo")),
             "thumbnail": _link(plane.get("url_photo_thumbnail")),
         }
+
+    async def _async_ask_airline(self, code: str) -> dict[str, Any] | None:
+        found = _dig(
+            await async_get_json(self._session, f"{ADSBDB}/airline/{code}"), "response"
+        )
+        for airline in found if isinstance(found, list) else []:
+            if _dig(airline, "icao") == code and (name := _text(airline.get("name"))):
+                return {"name": name}
+        return None
 
     async def _async_ask_route(self, flight: str) -> list[dict[str, Any]] | None:
         failed: FeedError | None = None

@@ -219,7 +219,7 @@ class PlanesCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         if renamed:
             await self._async_save()
         self.updated = time.time()
-        self._look_up_routes(shown)
+        self._look_up(shown)
         return shown
 
     async def _async_find(
@@ -239,25 +239,46 @@ class PlanesCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         return plane
 
     @callback
-    def _look_up_routes(self, planes: list[dict[str, Any]]) -> None:
-        """Get the routes that are shown without a tap. Saved ones cost nothing."""
-        flights = [
-            plane["flight"]
+    def _look_up(self, planes: list[dict[str, Any]]) -> None:
+        """Get what's shown without a tap. What's saved costs nothing."""
+        wanted = [
+            plane
             for i, plane in enumerate(planes)
-            if plane["flight"] and (i < ROUTES_AHEAD or plane["tracked"])
+            if i < ROUTES_AHEAD or plane["tracked"]
         ]
 
+        def known() -> list[tuple[Any, ...]]:
+            return [
+                (self.library.route(plane["flight"]), self.operator(plane))
+                for plane in wanted
+            ]
+
         async def look_up() -> None:
-            before = [self.library.route(flight) for flight in flights]
-            for flight in flights:
-                await self.library.async_route(flight)
-            if [self.library.route(flight) for flight in flights] != before:
+            before = known()
+            for plane in wanted:
+                await self.library.async_route(plane["flight"])
+                await self.library.async_airline(plane["flight"])
+                if not self.operator(plane):
+                    await self.library.async_plane(plane["hex"])
+            if known() != before:
                 self.async_update_listeners()
 
-        if flights:
+        if wanted:
             self.config_entry.async_create_background_task(
-                self.hass, look_up(), f"{DOMAIN} routes"
+                self.hass, look_up(), f"{DOMAIN} details"
             )
+
+    @callback
+    def operator(self, plane: dict[str, Any]) -> str:
+        """The airline, or else the owner.
+
+        The owner of an airliner is often a bank, so the airline goes first.
+        """
+        return (
+            self.library.airline(plane["flight"])
+            or plane["owner"]
+            or self.library.owner(plane["hex"])
+        )
 
     @callback
     def _extend_trail(self, plane: dict[str, Any]) -> None:
@@ -294,6 +315,7 @@ class PlanesCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             "flight": flight,
             "registration": registration,
             "type": _text(raw.get("desc")) or _text(raw.get("t")),
+            "type_code": _text(raw.get("t")),
             "owner": _text(raw.get("ownOp")),
             "kind": KINDS.get(_text(raw.get("category")), "plane"),
             "military": isinstance(flags, int) and bool(flags & 1),
@@ -310,15 +332,22 @@ class PlanesCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         }
 
     @callback
+    def route(self, plane: dict[str, Any]) -> list[dict[str, Any]] | None:
+        """The leg a plane is flying, when it's known."""
+        stops = self.library.route(plane["flight"])
+        return stops and pick_leg(stops, plane["lat"], plane["lon"], plane["track"])
+
+    @callback
     def snapshot(self) -> dict[str, Any]:
         """Everything a card shows."""
         planes = []
         for plane in self.data or []:
-            stops = self.library.route(plane["flight"])
-            leg = stops and pick_leg(stops, plane["lat"], plane["lon"], plane["track"])
+            leg = self.route(plane)
             planes.append(
                 {
                     **plane,
+                    "airline": self.library.airline(plane["flight"]),
+                    "operator": self.operator(plane),
                     "route": leg
                     and [{"code": s["code"], "city": s["city"]} for s in leg],
                     "trail": self._trails.get(plane["hex"], [])
