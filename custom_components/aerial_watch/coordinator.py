@@ -184,7 +184,7 @@ class PlanesCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
         home = (self.hass.config.latitude, self.hass.config.longitude)
         radius = self.radius
         try:
-            # Only a rounded position (within about 1 km) leaves the house, so
+            # Only a rounded position (within about half a mile) leaves the house, so
             # the circle that's asked for is a little larger.
             found = await self._client.async_area(
                 round(home[0], 2), round(home[1], 2), ceil(radius / MILES_PER_NM) + 1

@@ -57,7 +57,7 @@ const CSS = `
   .radius input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--divider-color); }
   .radius input::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--primary-color); }
   .radius input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--primary-color); }
-  .radius output { min-width: 4em; text-align: end; font-variant-numeric: tabular-nums; }
+  .radius output { min-width: 5em; text-align: end; font-variant-numeric: tabular-nums; }
   .info { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 0 16px 10px;
     font-size: 13px; color: var(--secondary-text-color); }
   .info select { margin-inline-start: 6px; padding: 5px 8px; border: 1px solid var(--divider-color); border-radius: 8px; font: inherit;
@@ -108,6 +108,8 @@ function button(className, focus, action, ...children) {
   node.addEventListener("click", action);
   return node;
 }
+
+const miles = (value) => `${value} ${value === 1 ? "mile" : "miles"}`;
 
 const number = (value) => Math.round(value).toLocaleString();
 
@@ -366,7 +368,7 @@ class AerialWatchCard extends HTMLElement {
   _showRadius(miles) {
     const { slider } = this._parts;
     slider.style.setProperty("--done", `${((miles - slider.min) / (slider.max - slider.min)) * 100}%`);
-    this._parts.miles.textContent = `${miles} mi`;
+    this._parts.miles.textContent = `${miles} miles`;
     if (!this._map) return;
     const { home } = this._snap;
     if (!this._circle) {
@@ -494,7 +496,7 @@ class AerialWatchCard extends HTMLElement {
       fact("Registration", plane.registration || known?.registration);
       fact("Height", height(plane));
       fact("Speed", plane.speed === null ? "" : `${number(plane.speed)} mph`);
-      fact("Distance", `${plane.distance} mi from home`);
+      fact("Distance", `${miles(plane.distance)} from home`);
     } else {
       fact("Type", known?.type);
       fact("Owner", known?.owner);
@@ -546,7 +548,7 @@ class AerialWatchCard extends HTMLElement {
         plane.tracked ? el("span", "star", "★ ") : null, el("b", "", plane.name),
         plane.emergency ? el("b", "alarm", ` ${plane.emergency}`) : null, " ", el("span", "", route(plane)),
         el("br"), el("small", "", plane.type || "Type not known")),
-      el("span", "far", `${plane.distance} mi`, el("br"), el("small", "", height(plane)))));
+      el("span", "far", miles(plane.distance), el("br"), el("small", "", height(plane)))));
     const gone = lost.map((plane) => button(
       `row${plane.hex === this._selected ? " selected" : ""}`, plane.hex, () => this._select(plane.hex),
       el("span", "", el("span", "star", "★ "), el("b", "", plane.name), el("br"), el("small", "", "Not heard right now"))));

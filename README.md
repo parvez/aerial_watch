@@ -74,7 +74,7 @@ These are free community services. adsb.fi is for personal, non-commercial use. 
 
 ## Privacy
 
-Your home location is rounded to about 1 km before it's sent to adsb.fi or adsb.lol. Your browser loads the map and photos directly, so OpenStreetMap can see roughly which area you look at.
+Your home location is rounded to within about half a mile before it's sent to adsb.fi or adsb.lol. Your browser loads the map and photos directly, so OpenStreetMap can see roughly which area you look at.
 
 ## If something's wrong
 
